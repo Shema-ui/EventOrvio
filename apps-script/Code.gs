@@ -22,6 +22,12 @@ const SUPER_KEY = 'CHANGE-ME-super-admin-key';
 // 3) Optional: where replies to the confirmation email should go.
 const REPLY_TO = '';
 
+// 4) LOCKDOWN. true = the system is closed: no registrations, no admin access, no reads.
+//    All data is kept. Old access keys stop working at once.
+//    To reopen: set this to false, change ADMIN_KEY and SUPER_KEY, then Deploy → Manage deployments → Edit → New version.
+const SYSTEM_LOCKED = true;
+const LOCKED_MESSAGE = 'This registration system is closed.';
+
 const EVENT_NAME = 'Rwanda Tourism Forum & Awards 2026';
 const HOST_NAME = 'Rwanda Chamber of Tourism';
 const SENDER_NAME = 'RTFA 2026 Registration';
@@ -61,6 +67,7 @@ const FIXED_KEYS = ['ref', 'timestamp', 'archived'];
 /* ------------------------------------------------------------------ */
 
 function doPost(e) {
+  if (SYSTEM_LOCKED) return json({ ok: false, locked: true, error: LOCKED_MESSAGE });
   try {
     const body = JSON.parse(e.postData.contents || '{}');
     if (body.action === 'register') return json(register(body));
@@ -74,6 +81,7 @@ function doPost(e) {
 }
 
 function doGet(e) {
+  if (SYSTEM_LOCKED) return json({ ok: false, locked: true, error: LOCKED_MESSAGE });
   const p = (e && e.parameter) || {};
   if (p.action === 'list') {
     const r = role(p.key);
@@ -85,6 +93,7 @@ function doGet(e) {
 }
 
 function role(key) {
+  if (SYSTEM_LOCKED) return null;
   if (key && key === SUPER_KEY) return 'super';
   if (key && key === ADMIN_KEY) return 'admin';
   return null;
